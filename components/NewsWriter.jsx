@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import MdBody from "./MdBody";
-import { deletePost, fetchAllPosts, fetchPost, freshToken, isAdmin, loadSession, savePost, sendLink, sessionFromHash, signIn, signOut, uploadImage } from "../lib/supabase";
+import { deletePost, fetchAllPosts, fetchPost, freshToken, isAdmin, loadSession, savePost, sendLink, sessionFromHash, signOut, verifyCode, uploadImage } from "../lib/supabase";
 
 const today = () => new Date().toLocaleDateString("sv-SE");
 const BLANK = { id: null, post_date: today(), tag: "", title: "", summary: "", body: "", link: "", cover_url: "", author: "", published: true };
@@ -29,7 +29,8 @@ export default function NewsWriter() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
-  const [cred, setCred] = useState({ email: "", password: "" });
+  const [sent, setSent] = useState(false);
+  const [cred, setCred] = useState({ email: "", code: "" });
   const bodyRef = useRef(null);
   const fileRef = useRef(null);
   const coverRef = useRef(null);
@@ -50,17 +51,18 @@ export default function NewsWriter() {
     })();
   }, []);
 
-  const login = async (e) => {
-    e.preventDefault(); setErr(""); setMsg(""); setBusy(true);
-    try { const s = await signIn(cred.email.trim(), cred.password); setSess({ email: s.email }); await reload(); }
+  const sendCode = async (e) => {
+    e?.preventDefault(); setErr(""); setMsg("");
+    if (!cred.email.trim()) { setErr("Enter your email first."); return; }
+    setBusy(true);
+    try { await sendLink(cred.email.trim()); setSent(true); setMsg("A code was sent to your email. Enter it below."); }
     catch (x) { setErr(String(x.message || x)); }
     setBusy(false);
   };
-  const link = async () => {
-    setErr(""); setMsg("");
-    if (!cred.email.trim()) { setErr("Enter your email first."); return; }
-    setBusy(true);
-    try { await sendLink(cred.email.trim()); setMsg("A sign-in link was sent. Open it on this device."); } catch (x) { setErr(String(x.message || x)); }
+  const login = async (e) => {
+    e.preventDefault(); setErr(""); setMsg(""); setBusy(true);
+    try { const s = await verifyCode(cred.email.trim(), cred.code.trim()); setSess({ email: s.email || cred.email.trim() }); setMsg(""); await reload(); }
+    catch (x) { setErr(String(x.message || x)); }
     setBusy(false);
   };
   const out = () => { signOut(); setSess(null); setOk(null); setList([]); setF(null); };
@@ -135,14 +137,16 @@ export default function NewsWriter() {
       <h1 className="np-title">Write a news post</h1>
 
       {!sess && (
-        <form className="pv-card nw-login" onSubmit={login}>
+        <form className="pv-card nw-login" onSubmit={sent ? login : sendCode}>
           <p className="pv-lbl">Lab sign-in</p>
-          <p className="pv-small" style={{ margin: 0 }}>Use the same account as the lab hub. Only lab admins can write posts.</p>
+          <p className="pv-small" style={{ margin: 0 }}>Use the same email as the lab hub. A sign-in code is sent to it. Only lab admins can write posts.</p>
           <label className="pp-fld"><span>Email</span><input className="pp-in" type="email" autoComplete="email" value={cred.email} onChange={(e) => setCred({ ...cred, email: e.target.value })} required /></label>
-          <label className="pp-fld"><span>Password</span><input className="pp-in" type="password" autoComplete="current-password" value={cred.password} onChange={(e) => setCred({ ...cred, password: e.target.value })} /></label>
+          {sent && <label className="pp-fld"><span>Code from the email</span><input className="pp-in" inputMode="numeric" autoComplete="one-time-code" value={cred.code} onChange={(e) => setCred({ ...cred, code: e.target.value })} autoFocus /></label>}
           <div className="pv-row">
-            <button className="pv-btn pv-primary" type="submit" disabled={busy || !cred.password}>{busy ? "Signing in…" : "Sign in"}</button>
-            <button className="pv-chip" type="button" onClick={link} disabled={busy}>Email me a sign-in link</button>
+            {sent
+              ? <><button className="pv-btn pv-primary" type="submit" disabled={busy || !cred.code.trim()}>{busy ? "Checking…" : "Sign in"}</button>
+                  <button className="pv-chip" type="button" onClick={sendCode} disabled={busy}>Send a new code</button></>
+              : <button className="pv-btn pv-primary" type="submit" disabled={busy}>{busy ? "Sending…" : "Email me a code"}</button>}
           </div>
         </form>
       )}
