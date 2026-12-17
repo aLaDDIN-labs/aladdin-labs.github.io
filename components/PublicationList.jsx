@@ -1,6 +1,8 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Authors from "./Authors";
+import { derivePubs } from "../lib/pubDerive";
+import { fetchPublications } from "../lib/supabase";
 
 // Categories, each numbered on its own (newest = largest number).
 const CATS = [
@@ -9,7 +11,14 @@ const CATS = [
 ];
 const TYPE_LABEL = { conference: "conference", review: "review", chapter: "book chapter" };
 
-export default function PublicationList({ pubs, topics, piName, patents = [] }) {
+export default function PublicationList({ pubs: staticPubs, topics, piName, patents = [], config }) {
+  // The page is built with a snapshot of the database; on load, refresh from the database so edits show at once.
+  const [live, setLive] = useState(null);
+  useEffect(() => {
+    if (!config) return;
+    fetchPublications().then((rows) => { if (Array.isArray(rows) && rows.length) setLive(derivePubs(rows, config)); }).catch(() => {});
+  }, [config]);
+  const pubs = live ?? staticPubs;
   const [cat, setCat] = useState("papers");
   const [filter, setFilter] = useState("All");
   const [q, setQ] = useState("");

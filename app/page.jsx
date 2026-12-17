@@ -11,7 +11,10 @@ export default function Home() {
   // Home "Selected papers": hand-picked list in data/home-selected.yaml (title fragments, in display order)
   const allPubs = getPublications();
   const picks = getHomeSelected();
-  const selected = picks.length
+  const pinned = allPubs.filter((p) => p.homeOrder > 0).sort((a, b) => a.homeOrder - b.homeOrder);
+  const selected = pinned.length
+    ? pinned
+    : picks.length
     ? picks.map((t) => allPubs.find((p) => p.title.toLowerCase().includes(t.toLowerCase()))).filter(Boolean)
     : allPubs.filter((p) => p.selected && p.type !== "preprint").slice(0, 4);
   const team = getTeam().filter((m) => m.group === "pi" || m.group === "current" || m.group === "member");
