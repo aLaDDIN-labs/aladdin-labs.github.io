@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AdminGate from "./AdminGate";
-import { deletePublication, fetchAllPublications, freshToken, savePublication } from "../lib/supabase";
+import { deletePatent, deletePublication, fetchAllPatents, fetchAllPublications, freshToken, savePatent, savePublication } from "../lib/supabase";
 
 const BLANK = { id: null, title: "", authors: "", journal: "", year: "", type: "journal", status: "", doi: "", url: "", mark: null, pos: null, tags: [], selected: null, home_order: "", figure: "", state: "published" };
 const TYPES = ["journal", "review", "chapter", "conference", "preprint"];
@@ -37,12 +37,108 @@ const toRow = (f) => ({
 });
 
 export default function PubEditor({ topics, orcid }) {
+  const [tab, setTab] = useState("papers");
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("tab") === "patents") setTab("patents"); }, []);
   return (
     <div className="container nw" style={{ maxWidth: 980 }}>
       <p className="np-back"><Link href="/publications/">← Publications</Link></p>
       <h1 className="np-title">Edit publications</h1>
-      <AdminGate>{() => <Editor topics={topics} orcid={orcid} />}</AdminGate>
+      <AdminGate>{() => (
+        <>
+          <div className="nw-tools" role="tablist" aria-label="What to edit">
+            <button className={`pv-chip ${tab === "papers" ? "pv-go" : ""}`} role="tab" aria-selected={tab === "papers"} onClick={() => setTab("papers")}>Papers</button>
+            <button className={`pv-chip ${tab === "patents" ? "pv-go" : ""}`} role="tab" aria-selected={tab === "patents"} onClick={() => setTab("patents")}>Patents</button>
+          </div>
+          {tab === "papers" ? <Editor topics={topics} orcid={orcid} /> : <PatentEditor />}
+        </>
+      )}</AdminGate>
     </div>
+  );
+}
+
+const PBLANK = { id: null, title: "", inventors: "", country: "KR", number: "", application: "", registration: "", status: "Filed", year: "", url: "", state: "published" };
+const COUNTRIES = ["KR", "US", "PCT", "EP", "JP", "CN", "AU"];
+const PSTATUS = ["Filed", "Published", "Registered", "Granted"];
+const toPatentRow = (f) => ({
+  title: f.title.trim(), inventors: f.inventors.trim(), country: f.country.trim(), number: f.number.trim(),
+  application: f.application.trim(), registration: f.registration.trim(), status: f.status.trim(),
+  year: f.year === "" ? null : Number(f.year), url: f.url.trim(), state: f.state,
+});
+
+function PatentEditor() {
+  const [list, setList] = useState(null);
+  const [f, setF] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [msg, setMsg] = useState("");
+  const reload = async () => { setList(await fetchAllPatents(await freshToken())); };
+  useEffect(() => { reload().catch((x) => setErr(String(x.message || x))); }, []);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const run = async (fn) => { setErr(""); setMsg(""); setBusy(true); try { await fn(); } catch (x) { setErr(String(x.message || x)); } setBusy(false); };
+
+  const save = () => run(async () => {
+    if (!f.title.trim()) throw new Error("Add a title.");
+    const t = await freshToken(); if (!t) throw new Error("Your session ended. Sign in again.");
+    const saved = await savePatent(t, f.id, toPatentRow(f));
+    setF({ ...f, id: saved.id });
+    setMsg(f.state === "published" ? "Saved. It shows on the site right away." : "Saved. It is not shown on the site.");
+    await reload();
+  });
+  const del = () => run(async () => {
+    if (!f.id || !window.confirm("Delete this patent for good?")) return;
+    await deletePatent(await freshToken(), f.id); setF(null); await reload(); setMsg("Deleted.");
+  });
+
+  return (
+    <>
+      {err && <p className="pv-err" role="alert">{err}</p>}
+      {msg && <p className="nw-ok" role="status">{msg}</p>}
+      {!f && (
+        <section className="pv-card">
+          <div className="pv-head"><p className="pv-lbl">Patents{list ? ` · ${list.length}` : ""}</p>
+            <button className="pv-btn pv-primary" onClick={() => { setMsg(""); setErr(""); setF({ ...PBLANK }); }}>New patent</button></div>
+          {!list ? <p className="muted">Loading…</p> : list.length === 0 ? <p className="muted">No patents yet.</p> : (
+            <ul className="nw-list">
+              {list.map((p) => (
+                <li key={p.id} style={{ gridTemplateColumns: "56px 1fr auto auto" }}>
+                  <time>{p.year || "-"}</time>
+                  <button className="nw-title" onClick={() => { setMsg(""); setErr(""); setF({ ...PBLANK, ...p, year: p.year ?? "" }); }}>{p.title}</button>
+                  <span className="chip-tag">{[p.country, p.status].filter(Boolean).join(" · ")}</span>
+                  {p.state !== "published" && <span className="chip-tag">{p.state === "pending" ? "Pending" : "Hidden"}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+      {f && (
+        <section className="pv-card nw-form">
+          <div className="pv-head"><p className="pv-lbl">{f.id ? "Edit patent" : "New patent"}</p><button className="pv-chip" onClick={() => { setF(null); setMsg(""); setErr(""); }}>Back to list</button></div>
+          <p className="pv-small" style={{ margin: 0 }}>An application that is not yet published can reveal the idea from its title alone. Keep it as <b>Hidden</b> until the application is published, then switch to Published.</p>
+          <label className="pp-fld nw-wide"><span>Title</span><textarea className="pp-in" rows={2} value={f.title} onChange={set("title")} /></label>
+          <label className="pp-fld nw-wide"><span>Inventors (e.g. Kim D, Lee J)</span><input className="pp-in" value={f.inventors} onChange={set("inventors")} /></label>
+          <div className="nw-row">
+            <label className="pp-fld"><span>Country</span><input className="pp-in" list="pt-country" value={f.country} onChange={set("country")} style={{ width: 100 }} /><datalist id="pt-country">{COUNTRIES.map((c) => <option key={c} value={c} />)}</datalist></label>
+            <label className="pp-fld"><span>Status</span><input className="pp-in" list="pt-status" value={f.status} onChange={set("status")} style={{ width: 150 }} /><datalist id="pt-status">{PSTATUS.map((c) => <option key={c} value={c} />)}</datalist></label>
+            <label className="pp-fld"><span>Year</span><input className="pp-in" type="number" value={f.year} onChange={set("year")} style={{ width: 100 }} /></label>
+          </div>
+          <div className="nw-row">
+            <label className="pp-fld nw-grow"><span>Application No.</span><input className="pp-in" value={f.application} onChange={set("application")} placeholder="10-2025-0000000" /></label>
+            <label className="pp-fld nw-grow"><span>Registration No.</span><input className="pp-in" value={f.registration} onChange={set("registration")} placeholder="10-0000000" /></label>
+            <label className="pp-fld nw-grow"><span>Publication / patent No.</span><input className="pp-in" value={f.number} onChange={set("number")} placeholder="AU2022214582C1" /></label>
+          </div>
+          <div className="nw-row">
+            <label className="pp-fld nw-grow"><span>Link (optional)</span><input className="pp-in" value={f.url} onChange={set("url")} placeholder="https://…" /></label>
+            <label className="pp-fld"><span>Visibility</span>
+              <select className="pp-in" value={f.state} onChange={set("state")}><option value="published">Published on the site</option><option value="pending">Pending review</option><option value="hidden">Hidden</option></select></label>
+          </div>
+          <div className="pv-row">
+            <button className="pv-btn pv-primary" onClick={save} disabled={busy}>{busy ? "Working…" : "Save"}</button>
+            {f.id && <button className="pv-chip nw-del" onClick={del} disabled={busy}>Delete</button>}
+          </div>
+        </section>
+      )}
+    </>
   );
 }
 

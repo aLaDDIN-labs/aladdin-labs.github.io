@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Authors from "./Authors";
 import { derivePubs } from "../lib/pubDerive";
-import { fetchPublications } from "../lib/supabase";
+import { fetchPatents, fetchPublications } from "../lib/supabase";
 
 // Categories, each numbered on its own (newest = largest number).
 const CATS = [
@@ -12,7 +12,7 @@ const CATS = [
 ];
 const TYPE_LABEL = { conference: "conference", review: "review", chapter: "book chapter" };
 
-export default function PublicationList({ pubs: staticPubs, topics, piName, patents = [], config, adminHref }) {
+export default function PublicationList({ pubs: staticPubs, topics, piName, patents: staticPatents = [], config, adminHref }) {
   // The page is built with a snapshot of the database; on load, refresh from the database so edits show at once.
   const [live, setLive] = useState(null);
   useEffect(() => {
@@ -20,6 +20,12 @@ export default function PublicationList({ pubs: staticPubs, topics, piName, pate
     fetchPublications().then((rows) => { if (Array.isArray(rows) && rows.length) setLive(derivePubs(rows, config)); }).catch(() => {});
   }, [config]);
   const pubs = live ?? staticPubs;
+  const [livePat, setLivePat] = useState(null);
+  useEffect(() => {
+    if (!config) return;
+    fetchPatents().then((rows) => { if (Array.isArray(rows)) setLivePat(rows); }).catch(() => {});
+  }, [config]);
+  const patents = livePat ?? staticPatents;
   const [cat, setCat] = useState("papers");
   const [filter, setFilter] = useState("All");
   const [q, setQ] = useState("");
@@ -123,10 +129,15 @@ export default function PublicationList({ pubs: staticPubs, topics, piName, pate
 
       <div className="container pub-body">
         {cat === "patents" ? (
+          <>
+          {adminHref && (
+            <p className="pub-note pub-note-row"><span />
+              <Link className="pub-write" href={`${adminHref}?tab=patents`} title="Lab members: edit patents">Write</Link></p>
+          )}
           <div className="pub-year" style={{ gridTemplateColumns: "1fr" }}>
             <div className="pub-list">
               {sortedPatents.map((p) => (
-                <article key={p.registration || p.number || p.title} className="pub-entry numbered">
+                <article key={`${p.country}-${p.registration || p.number || p.application || p.title}`} className="pub-entry numbered">
                   <span className="pub-no">{p.no}</span>
                   <div className="pub-body-col">
                     <div className="pub-venue">
@@ -145,6 +156,7 @@ export default function PublicationList({ pubs: staticPubs, topics, piName, pate
               ))}
             </div>
           </div>
+          </>
         ) : (
           <>
             {(anyMark || adminHref) && (
