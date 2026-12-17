@@ -1,7 +1,6 @@
 import PageBanner from "../../components/PageBanner";
 import PublicationList from "../../components/PublicationList";
 import { L } from "../../components/L";
-import Link from "next/link";
 import { getPublications, getPatents, getSite, getPubConfig } from "../../lib/data";
 
 export const metadata = { title: "Publications" };
@@ -24,8 +23,7 @@ export default function Publications() {
         </div>
       ) : (
         <>
-          <p className="container admin-top"><Link href="/publications/edit/">Lab members: edit publications</Link></p>
-          <PublicationList pubs={pubs} topics={topics} piName={pi_name} patents={patents} config={getPubConfig()} />
+          <PublicationList pubs={pubs} topics={topics} piName={pi_name} patents={patents} config={getPubConfig()} adminHref="/publications/edit/" />
         </>
       )}
     </>

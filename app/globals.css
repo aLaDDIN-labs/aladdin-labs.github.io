@@ -973,3 +973,6 @@ input.pp-in[type="date"]{font-family:inherit}
 .admin-top { display: flex; justify-content: flex-end; margin: 0; padding-top: 14px; font-size: .82rem; }
 .admin-top a { color: var(--muted); }
 .admin-top a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pub-note-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.pub-write { color: var(--muted); font-size: .82rem; }
+.pub-write:hover { text-decoration: underline; text-underline-offset: 3px; }

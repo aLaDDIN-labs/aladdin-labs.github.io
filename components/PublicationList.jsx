@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import Authors from "./Authors";
 import { derivePubs } from "../lib/pubDerive";
 import { fetchPublications } from "../lib/supabase";
@@ -11,7 +12,7 @@ const CATS = [
 ];
 const TYPE_LABEL = { conference: "conference", review: "review", chapter: "book chapter" };
 
-export default function PublicationList({ pubs: staticPubs, topics, piName, patents = [], config }) {
+export default function PublicationList({ pubs: staticPubs, topics, piName, patents = [], config, adminHref }) {
   // The page is built with a snapshot of the database; on load, refresh from the database so edits show at once.
   const [live, setLive] = useState(null);
   useEffect(() => {
@@ -146,8 +147,11 @@ export default function PublicationList({ pubs: staticPubs, topics, piName, pate
           </div>
         ) : (
           <>
-            {anyMark && (
-              <p className="pub-note"><b className="pi-mark">*</b> Corresponding author &nbsp; <b className="pi-mark">#</b> Co-first author</p>
+            {(anyMark || adminHref) && (
+              <p className="pub-note pub-note-row">
+                <span>{anyMark && <><b className="pi-mark">*</b> Corresponding author &nbsp; <b className="pi-mark">#</b> Co-first author</>}</span>
+                {adminHref && <Link className="pub-write" href={adminHref} title="Lab members: edit publications">Write</Link>}
+              </p>
             )}
             {filter === "Selected" && (
               <p className="pub-note">Lead = first, co-first or corresponding author</p>
