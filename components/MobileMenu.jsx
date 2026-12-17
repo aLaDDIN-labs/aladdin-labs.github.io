@@ -33,6 +33,7 @@ export default function MobileMenu({ items }) {
             <Link key={n.href} href={n.href} className={path.startsWith(n.href) ? "is-here" : undefined} aria-current={path.startsWith(n.href) ? "page" : undefined} onClick={() => setOpen(false)}>{n.label}</Link>
           ))}
           <Link href="/contact/" onClick={() => setOpen(false)}>Contact</Link>
+          <a href="/hub/">Hub</a>
         </nav>
       </div>
     </>

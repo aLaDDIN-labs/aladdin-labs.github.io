@@ -30,6 +30,8 @@ export default function Header({ name }) {
         <NavLinks items={nav} />
         <div className="header-side">
           <Link className="btn btn-soft btn-sm btn-contact" href="/contact/"><L en="Contact" ko="연락처" /></Link>
+          {/* The lab hub is a separate app at /hub/, so use a plain link (not client-side routing) */}
+          <a className="btn btn-primary btn-sm btn-hub" href="/hub/">Hub</a>
           <MobileMenu items={nav.map(({ href, en }) => ({ href, label: en }))} />
         </div>
       </div>
