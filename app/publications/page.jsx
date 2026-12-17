@@ -24,8 +24,8 @@ export default function Publications() {
         </div>
       ) : (
         <>
+          <p className="container admin-top"><Link href="/publications/edit/">Lab members: edit publications</Link></p>
           <PublicationList pubs={pubs} topics={topics} piName={pi_name} patents={patents} config={getPubConfig()} />
-          <p className="container news-admin"><Link href="/publications/edit/">Lab members: edit publications</Link></p>
         </>
       )}
     </>

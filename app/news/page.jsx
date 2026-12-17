@@ -13,8 +13,8 @@ export default function News() {
     <>
       <PageBanner src="/images/banners/news.webp" alt="Illustration of lab news and media" eyebrow="News" light="The latest from" wordmark focus="-50%" />
       <div className="container news-page">
+        <p className="admin-top"><Link href="/news/write/">Lab members: write a post</Link></p>
         <NewsFeed items={items} mode="page" />
-        <p className="news-admin"><Link href="/news/write/">Lab members: write a post</Link></p>
       </div>
     </>
   );
