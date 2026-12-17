@@ -1,7 +1,7 @@
 import ToolsBrowser from "../../components/ToolsBrowser";
 import { getTools } from "../../lib/data";
 
-export const metadata = { title: "Tools" };
+export const metadata = { title: "Tools", description: "Free web tools from the ALADDIN Lab for structural biology and biophysics experiments, such as plate planning and BLI curve fitting." };
 
 export default function Tools() {
   const { stages, tools, workflows } = getTools();

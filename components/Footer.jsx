@@ -51,6 +51,7 @@ export default function Footer({ site }) {
         </div>
       </div>
       <div className="container footer-bottom">
+        <p lang="ko" className="footer-ko">알라딘 연구실(ALADDIN Lab) · 한국화학연구원 김도연 박사 · 구조생물학 기반 신약개발 · 분자접착제(Molecular Glue) · 신경질환 신약개발</p>
         <span>© {new Date().getFullYear()} {site.name}</span>
       </div>
     </footer>

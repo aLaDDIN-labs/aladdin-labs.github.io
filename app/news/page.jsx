@@ -3,7 +3,7 @@ import NewsFeed from "../../components/NewsFeed";
 import Link from "next/link";
 import { getNews } from "../../lib/data";
 
-export const metadata = { title: "News" };
+export const metadata = { title: "News", description: "News from the ALADDIN Lab: papers, awards, talks and lab updates." };
 
 export default function News() {
   const items = getNews().map((n) => ({

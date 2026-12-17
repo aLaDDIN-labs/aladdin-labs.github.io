@@ -3,7 +3,7 @@ import PublicationList from "../../components/PublicationList";
 import { L } from "../../components/L";
 import { getPublications, getPatents, getSite, getPubConfig } from "../../lib/data";
 
-export const metadata = { title: "Publications" };
+export const metadata = { title: "Publications", description: "Publications from the ALADDIN Lab and Doyoun Kim (김도연): structural biology, molecular glues (분자접착제), targeted protein degradation and GPCR drug discovery." };
 
 export default function Publications() {
   const pubs = getPublications();

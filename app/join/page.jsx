@@ -1,7 +1,7 @@
 import { L } from "../../components/L";
 import { getContact } from "../../lib/data";
 
-export const metadata = { title: "Join" };
+export const metadata = { title: "Join", description: "Join the ALADDIN Lab at KRICT: students and postdoctoral researchers interested in structural biology-based drug discovery (구조생물학 기반 신약개발)." };
 
 export default function Join() {
   const c = getContact();
