@@ -2,6 +2,7 @@ import Authors from "../components/Authors";
 import Link from "next/link";
 import MoleculeField from "../components/MoleculeField";
 import { L, T } from "../components/L";
+import NewsFeed from "../components/NewsFeed";
 import { getSite, getResearch, getPublications, getTeam, getNews, getHomeSelected } from "../lib/data";
 
 export default function Home() {
@@ -14,7 +15,7 @@ export default function Home() {
     ? picks.map((t) => allPubs.find((p) => p.title.toLowerCase().includes(t.toLowerCase()))).filter(Boolean)
     : allPubs.filter((p) => p.selected && p.type !== "preprint").slice(0, 4);
   const team = getTeam().filter((m) => m.group === "pi" || m.group === "current" || m.group === "member");
-  const news = getNews().slice(0, 4);
+  const news = getNews().slice(0, 4).map((n) => ({ date: String(n.date), tag: n.tag || "", title: n.title?.en ?? n.title ?? "", summary: "", link: n.link || "" }));
   const recent = getPublications().filter((p) => p.type !== "preprint").slice(0, 4);
   const topicMap = Object.fromEntries(site.topics.map((t) => [t.id, t]));
 
@@ -83,17 +84,7 @@ export default function Home() {
               <h2 className="eyebrow">News</h2>
               <Link className="more-link" href="/news/">All news →</Link>
             </div>
-            <ul className="news-cards compact">
-              {news.map((n, i) => (
-                <li key={i} className="news-card">
-                  <div className="news-meta">
-                    <time dateTime={n.date}>{n.date}</time>
-                    {n.tag && <span className="chip-tag">{n.tag}</span>}
-                  </div>
-                  <h3 className="news-title">{n.link ? <a href={n.link} target="_blank" rel="noreferrer"><T v={n.title} /></a> : <T v={n.title} />}</h3>
-                </li>
-              ))}
-            </ul>
+            <NewsFeed items={news} mode="home" limit={4} />
           </div>
         </div>
       </section>
